@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -13,9 +13,7 @@ import './Navbar.css';
 export default function Navbar() {
   const router = useRouter();
   const { isMenuOpen, toggleMenu } = useMenu();
-  const { isAdmin, sessionExpiresAt, logout } = useAuth();
-  const [sessionCountdown, setSessionCountdown] = useState('');
-  const [sessionWarning, setSessionWarning] = useState(false);
+  const { isAdmin, logout } = useAuth();
 
   const handleLogout = async () => {
     try {
@@ -28,26 +26,6 @@ export default function Navbar() {
       router.push('/');
     }
   };
-
-  useEffect(() => {
-    if (!isAdmin || !sessionExpiresAt) {
-      setSessionCountdown('');
-      setSessionWarning(false);
-      return;
-    }
-
-    const updateCountdown = () => {
-      const secondsLeft = Math.max(0, Math.floor((sessionExpiresAt.getTime() - Date.now()) / 1000));
-      const minutes = Math.floor(secondsLeft / 60);
-      const seconds = secondsLeft % 60;
-      setSessionCountdown(`${minutes}:${seconds.toString().padStart(2, '0')}`);
-      setSessionWarning(secondsLeft > 0 && secondsLeft <= 300);
-    };
-
-    updateCountdown();
-    const interval = setInterval(updateCountdown, 1000);
-    return () => clearInterval(interval);
-  }, [isAdmin, sessionExpiresAt]);
 
   return (
     <nav className="navbar">
@@ -77,9 +55,6 @@ export default function Navbar() {
         </Link>
       </div>
       <div className="navbar-right">
-        {sessionCountdown && (
-          <div className={`navbar-timer${sessionWarning ? ' warning' : ''}`}>Session expires in {sessionCountdown}</div>
-        )}
         <div className="navbar-actions">
           {isAdmin && (
             <Link href="/admin/dashboard" className="navbar-dashboard-btn" aria-label="Dashboard" title="Dashboard">

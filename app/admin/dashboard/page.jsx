@@ -69,20 +69,9 @@ export default function AdminDashboard() {
       setUserRole(parsed.role);
       setActiveTab(parsed.role === 'admin' ? 'biographies' : 'biographies');
 
-      const unsubscribe = auth.onAuthStateChanged(async (currentUser) => {
+      const unsubscribe = auth.onAuthStateChanged((currentUser) => {
          if (currentUser) {
             setUser(currentUser);
-            // Refresh the ID token and update the session cookie
-            try {
-               const freshToken = await currentUser.getIdToken(true);
-               await fetch('/api/auth/login', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ token: freshToken }),
-               });
-            } catch (err) {
-               console.error('Token refresh failed:', err);
-            }
          } else {
             // Fallback redirect if Firebase says not authenticated
             logoutAuth();

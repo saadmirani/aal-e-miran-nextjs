@@ -6,71 +6,83 @@ import { onIdTokenChanged } from 'firebase/auth';
 
 const AuthContext = createContext();
 
-async function updateSessionExpiration(firebaseUser, setSessionExpiresAt) {
-   if (!firebaseUser) {
-      setSessionExpiresAt(null);
-      return;
-   }
+async function refreshServerSession(firebaseUser) {
+   const token = await firebaseUser.getIdToken();
+   const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ token })
+   });
 
-   try {
-      const tokenResult = await firebaseUser.getIdTokenResult();
-      setSessionExpiresAt(new Date(tokenResult.expirationTime));
-   } catch {
-      setSessionExpiresAt(null);
+   if (!response.ok) {
+      let result = {};
+      try {
+         result = await response.json();
+      } catch {
+         // Keep the HTTP status as the surfaced error if the response isn't JSON.
+      }
+      throw new Error(result.error || `Failed to refresh server session (${response.status})`);
    }
 }
 
 export function AuthProvider({ children }) {
    const [isAdmin, setIsAdmin] = useState(false);
    const [loading, setLoading] = useState(true);
-   const [sessionExpiresAt, setSessionExpiresAt] = useState(null);
 
    useEffect(() => {
       // Check if user is logged in from localStorage
       const adminData = localStorage.getItem('adminData');
       setIsAdmin(!!adminData);
-      setLoading(false);
+      let initialAuthResolved = false;
+      const finishInitialAuthCheck = () => {
+         if (initialAuthResolved) return;
+         initialAuthResolved = true;
+         setLoading(false);
+      };
 
-      // Listen for Firebase token changes — fires when token expires or user signs out.
-      // Firebase ID tokens last 1 hour; if they can't be silently refreshed, user is null.
+      // Keep the HTTP-only server cookie in sync with Firebase's refreshed ID token.
       const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
          if (firebaseUser) {
-            await updateSessionExpiration(firebaseUser, setSessionExpiresAt);
+            if (localStorage.getItem('adminData')) {
+               try {
+                  await refreshServerSession(firebaseUser);
+               } catch (error) {
+                  console.error('Failed to refresh server session:', error);
+               }
+            }
+            finishInitialAuthCheck();
          } else {
-            // No active Firebase session — auto-logout if localStorage still shows admin
+            // No Firebase user means the browser is logged out; remove any stale server cookie.
             const stored = localStorage.getItem('adminData');
             if (stored) {
                localStorage.removeItem('adminData');
                setIsAdmin(false);
-               setSessionExpiresAt(null);
-               // Notify rest of app so login modal can open
                window.dispatchEvent(new CustomEvent('auth:session-expired', {
-                  detail: { message: 'Your session has expired. Please log in again.' }
+                  detail: { message: 'You have been logged out. Please log in again.' }
                }));
             }
+            fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
+               .catch((error) => console.error('Failed to clear server session:', error));
+            finishInitialAuthCheck();
          }
       });
 
       return () => unsubscribe();
    }, []);
 
-   const login = async (userData) => {
+   const login = (userData) => {
       localStorage.setItem('adminData', JSON.stringify(userData));
       setIsAdmin(true);
-
-      if (auth.currentUser) {
-         await updateSessionExpiration(auth.currentUser, setSessionExpiresAt);
-      }
    };
 
    const logout = () => {
       localStorage.removeItem('adminData');
       setIsAdmin(false);
-      setSessionExpiresAt(null);
    };
 
    return (
-      <AuthContext.Provider value={{ isAdmin, loading, login, logout, sessionExpiresAt }}>
+      <AuthContext.Provider value={{ isAdmin, loading, login, logout }}>
          {children}
       </AuthContext.Provider>
    );
