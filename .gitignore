@@ -13,3 +13,4 @@ npm-debug.log*
 !content/**
 !content/**/*.md
 *.sql
+!supabase/migrations/*.sql

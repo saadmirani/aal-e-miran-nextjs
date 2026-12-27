@@ -497,6 +497,7 @@ export default function EditPersonModal({ person, marriages = [], persons = [], 
       motherId: person.motherId || null,
       motherName: person.motherName || motherPerson?.name || '',
       isLawald: Boolean(person.isLawald),
+      isImportant: Boolean(person.isImportant),
       burialPlace: '',
       burialMapUrl: '',
       displayBadge: person.displayBadge || ''
@@ -1094,6 +1095,7 @@ export default function EditPersonModal({ person, marriages = [], persons = [], 
             about: formData.about || null,
             father_id: formData.fatherId || null,
             mother_id: formData.motherId || null,
+            is_important: Boolean(formData.isImportant),
             display_badge: formData.displayBadge?.trim() || null
          });
 
@@ -1194,6 +1196,19 @@ export default function EditPersonModal({ person, marriages = [], persons = [], 
                   <div style={styles.formGroup}>
                      <label style={styles.label}>Full Name *</label>
                      <input type="text" name="name" value={formData.name} onChange={handleChange} style={styles.input} required />
+                  </div>
+
+                  <div style={styles.formGroup}>
+                     <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <input
+                           type="checkbox"
+                           name="isImportant"
+                           checked={Boolean(formData.isImportant)}
+                           onChange={handleChange}
+                        />
+                        Mark as an important family figure
+                     </label>
+                     <small style={{ fontSize: '11px', color: '#6c757d' }}>Important figures receive a highlighted gold outline in every family tree.</small>
                   </div>
 
                   {advisoryMessages.length > 0 && (

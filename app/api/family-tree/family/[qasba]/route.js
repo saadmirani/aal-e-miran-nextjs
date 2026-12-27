@@ -104,6 +104,7 @@ export async function GET(request, { params }) {
             motherId: p.mother_id,
             motherName: p.mother_name || parentNamesById[p.mother_id] || null,
             isLawald: p.is_lawald === true,
+            isImportant: p.is_important === true,
             displayBadge: p.display_badge || null
          })),
          marriages: marriages.map(m => ({

@@ -25,6 +25,7 @@ export async function POST(request) {
          about: data.about || null,
          father_id: data.father_id || null,
          mother_id: data.mother_id || null,
+         is_important: data.is_important === true,
          father_name: data.father_name || null,
          display_badge: data.display_badge?.trim() || null
       });

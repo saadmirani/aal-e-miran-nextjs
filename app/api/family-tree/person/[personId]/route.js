@@ -223,6 +223,7 @@ export async function GET(request, { params }) {
             // mother_name text col → inferred from father's single spouse → null
             motherName: person.mother_name || inferredMotherName || null,
             isLawald: person.is_lawald === true,
+            isImportant: person.is_important === true,
             displayBadge: person.display_badge || null,
             families,
             createdAt: person.created_at,

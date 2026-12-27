@@ -29,6 +29,7 @@ export async function PUT(request, { params }) {
          about: data.about !== undefined ? (data.about || null) : undefined,
          father_id: data.father_id !== undefined ? (data.father_id || null) : undefined,
          mother_id: data.mother_id !== undefined ? (data.mother_id || null) : undefined,
+         is_important: data.is_important !== undefined ? data.is_important === true : undefined,
          father_name: data.father_name !== undefined ? (data.father_name || null) : undefined,
          display_badge: data.display_badge !== undefined ? (data.display_badge?.trim() || null) : undefined,
          updated_at: new Date().toISOString()

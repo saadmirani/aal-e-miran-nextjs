@@ -140,6 +140,7 @@ export const formatPersonForApi = (formData) => {
       about: formData.about?.trim() || null,
       father_id: formData.fatherId || null,
       mother_id: formData.motherId || null,
+      is_important: Boolean(formData.isImportant),
       display_badge: formData.displayBadge?.trim() || null
    };
 };

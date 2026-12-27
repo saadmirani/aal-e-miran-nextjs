@@ -3,6 +3,32 @@
 import { useRef, useCallback } from 'react';
 import * as d3 from 'd3';
 
+function isProphetMuhammad(name) {
+   const normalizedName = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+   return normalizedName.startsWith('sarwarekaaynat') &&
+      normalizedName.includes('hazratmuhammad') &&
+      /mustafa|musatafa/.test(normalizedName);
+}
+
+function isImportantFigure(personData) {
+   return personData?.isImportant ||
+      String(personData?.displayBadge || '').trim().toLowerCase() === 'sahaba';
+}
+
+function getNodeNameLines(personData) {
+   const words = String(personData?.name || '').split(/\s+/).filter(Boolean);
+   if (isProphetMuhammad(personData?.name)) {
+      return [
+         words.slice(0, 1).join(' '),
+         words.slice(1, 3).join(' '),
+         words.slice(3).join(' ')
+      ].filter(Boolean);
+   }
+   if (words.length <= 2) return [words.join(' ')];
+   const mid = Math.ceil(words.length / 2);
+   return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter(Boolean);
+}
+
 function getTreeStatistics(node) {
    if (!node) return { generations: 0, totalPeople: 0, livingPeople: 0, deceasedPeople: 0, averageAge: 0 };
 
@@ -78,6 +104,8 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
    };
 
    const getNodeBodyBaseY = (personData) => {
+      if (isProphetMuhammad(personData?.name)) return 180;
+      if (isImportantFigure(personData)) return 128;
       const words = (personData?.name || '').split(/\s+/).filter(Boolean);
       const yearsBase = 58 + (words.length > 2 ? 2 : 1) * 16;
       return yearsBase;
@@ -166,6 +194,22 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
          });
          const treeLayout = d3.tree().nodeSize([240, 180]);
          treeLayout(root);
+
+         const prophetNode = root.descendants().find((d) => d.data && !d.data.isVirtualRoot &&
+            isProphetMuhammad(d.data.name));
+         const specialFigureSpacing = new Map();
+         root.descendants().forEach((d) => {
+            if (d.data.isVirtualRoot) return;
+            const spacing = isProphetMuhammad(d.data.name) ? 90 : isImportantFigure(d.data) ? 40 : 0;
+            specialFigureSpacing.set(d.depth, Math.max(specialFigureSpacing.get(d.depth) || 0, spacing));
+         });
+         let accumulatedSpacing = 0;
+         for (let depth = 1; depth <= root.height; depth += 1) {
+            accumulatedSpacing += specialFigureSpacing.get(depth - 1) || 0;
+            root.descendants()
+               .filter((d) => d.depth === depth)
+               .forEach((d) => { d.y += accumulatedSpacing; });
+         }
 
          rootRef.current = root;
          statsRef.current = getTreeStatistics(mutableTreeRef.current);
@@ -268,6 +312,11 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
                svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(1));
                zoomTransformRef.current = d3.zoomIdentity.translate(tx, ty).scale(1);
                // Highlight is applied below after nodes are drawn
+            } else if (prophetNode) {
+               const tx = width / 2 - prophetNode.x;
+               const ty = height / 2 - prophetNode.y;
+               svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(1));
+               zoomTransformRef.current = d3.zoomIdentity.translate(tx, ty).scale(1);
             } else {
                // Fit-to-screen on initial load: scale down wide/tall trees so the whole
                // tree is visible, but never zoom in beyond 1x.
@@ -316,32 +365,43 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
 
          // Node circle
          personNodes.append('circle')
-            .attr('r', 42)
-            .attr('class', (d) => `node-bg ${d.data.gender || 'unknown'}`);
+            .attr('r', (d) => isProphetMuhammad(d.data.name) ? 78 : isImportantFigure(d.data) ? 56 : 42)
+            .attr('class', (d) => {
+               const isProphet = isProphetMuhammad(d.data.name);
+               const isImportant = isImportantFigure(d.data);
+               return `node-bg ${d.data.gender || 'unknown'}${isProphet ? ' prophet-figure' : isImportant ? ' important-figure' : ''}`;
+            });
 
          // Person icon
          personNodes.append('foreignObject')
-            .attr('x', -26).attr('y', -30).attr('width', 52).attr('height', 52)
+            .attr('x', (d) => isProphetMuhammad(d.data.name) ? -39 : -26)
+            .attr('y', (d) => isProphetMuhammad(d.data.name) ? -43 : -30)
+            .attr('width', (d) => isProphetMuhammad(d.data.name) ? 78 : 52)
+            .attr('height', (d) => isProphetMuhammad(d.data.name) ? 78 : 52)
             .append('xhtml:div')
             .style('display', 'flex').style('align-items', 'center').style('justify-content', 'center')
             .style('width', '100%').style('height', '100%')
-            .html('<i class="fas fa-user" style="color: white; font-size: 40px;"></i>');
+            .html((d) => `<i class="fas fa-user" style="color: white; font-size: ${isProphetMuhammad(d.data.name) ? 58 : 40}px;"></i>`);
 
          // Alive indicator badge
-         personNodes.append('circle')
+         personNodes.filter((d) => !isProphetMuhammad(d.data.name))
+            .append('circle')
             .attr('class', (d) => `alive-badge ${d.data.alive ? 'alive' : 'deceased'}`)
             .attr('r', 8).attr('cx', 32).attr('cy', 32);
 
          // Generation badge
          personNodes.append('circle')
             .attr('class', 'generation-badge')
-            .attr('r', 12).attr('cx', 30).attr('cy', -30)
+            .attr('r', 12)
+            .attr('cx', (d) => isProphetMuhammad(d.data.name) ? 55 : isImportantFigure(d.data) ? 40 : 30)
+            .attr('cy', (d) => isProphetMuhammad(d.data.name) ? -55 : isImportantFigure(d.data) ? -40 : -30)
             .style('fill', '#FF6B35').style('stroke', '#fff').style('stroke-width', '2px');
 
          personNodes.append('text')
             .attr('class', 'generation-label')
             .attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
-            .attr('x', 30).attr('y', -30)
+            .attr('x', (d) => isProphetMuhammad(d.data.name) ? 55 : isImportantFigure(d.data) ? 40 : 30)
+            .attr('y', (d) => isProphetMuhammad(d.data.name) ? -55 : isImportantFigure(d.data) ? -40 : -30)
             .text((d) => d.depth + 1)
             .style('font-size', '11px').style('font-weight', '700').style('fill', '#fff').style('pointer-events', 'none');
 
@@ -598,22 +658,18 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
          // Node name (split into max 2 lines)
          personNodes.append('text')
             .attr('class', 'node-label')
-            .attr('text-anchor', 'middle').attr('y', 58)
-            .style('font-size', '13px').style('font-weight', '600')
+            .attr('text-anchor', 'middle')
+            .attr('y', (d) => isProphetMuhammad(d.data.name) ? 114 : isImportantFigure(d.data) ? 84 : 58)
+            .style('font-size', (d) => isProphetMuhammad(d.data.name) ? '18px' : '13px')
+            .style('font-weight', (d) => isProphetMuhammad(d.data.name) ? '700' : '600')
             .style('fill', (d) => d.data.isLawald ? '#dc2626' : '#1f2937')
             .each(function (d) {
-               const text = d.data.name || '';
-               const words = text.split(/\s+/).filter(Boolean);
-               let lines;
-               if (words.length <= 2) {
-                  lines = [words.join(' ')];
-               } else {
-                  const mid = Math.ceil(words.length / 2);
-                  lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter(l => l);
-               }
+               const lines = getNodeNameLines(d.data);
                const t = d3.select(this);
                t.selectAll('tspan').data(lines).enter().append('tspan')
-                  .attr('x', 0).attr('dy', (l, i) => (i === 0 ? '0em' : '1.2em')).text((l) => l);
+                  .attr('x', 0)
+                  .attr('dy', (l, i) => (i === 0 ? '0em' : isProphetMuhammad(d.data.name) ? '1.15em' : '1.2em'))
+                  .text((l) => l);
             });
 
          personNodes.filter((d) => d.data.isLawald)

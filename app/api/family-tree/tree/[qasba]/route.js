@@ -291,6 +291,7 @@ async function buildTreePayload(qasba) {
             place: spousePerson.place_of_birth || '',
             about: spousePerson.about || '',
             isInCurrentFamily: spouseInCurrentFamily,
+            isImportant: spousePerson.is_important === true,
             displayBadge: spousePerson.display_badge || null,
             familyId: spouseMembership?.familyId || null,
             familyName: spouseMembership?.familyName || null,
@@ -364,6 +365,8 @@ async function buildTreePayload(qasba) {
          place: person.place_of_birth || '',
          about: person.about || '',
          isInCurrentFamily,
+         isImportant: person.is_important === true,
+         displayBadge: person.display_badge || null,
          burial: burial ? {
             place: burial.burial_place || '',
             map: burial.burial_map_url || burial.map_link || null

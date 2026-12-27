@@ -60,6 +60,50 @@
    stroke: none;
 }
 
+.node-bg.important-figure {
+   stroke: #facc15;
+   stroke-width: 12px;
+   vector-effect: non-scaling-stroke;
+   animation: important-figure-pulse 2.6s ease-in-out infinite;
+}
+
+.node-bg.prophet-figure {
+   fill: #15803d;
+   stroke: #16a34a;
+   stroke-width: 16px;
+   vector-effect: non-scaling-stroke;
+   animation: prophet-figure-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes important-figure-pulse {
+   0%, 100% {
+      stroke-width: 9px;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.8));
+   }
+   50% {
+      stroke-width: 16px;
+      filter: drop-shadow(0 0 20px rgba(250, 204, 21, 1));
+   }
+}
+
+@keyframes prophet-figure-pulse {
+   0%, 100% {
+      stroke-width: 12px;
+      filter: drop-shadow(0 0 14px rgba(22, 163, 74, 0.85));
+   }
+   50% {
+      stroke-width: 22px;
+      filter: drop-shadow(0 0 30px rgba(22, 163, 74, 1));
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .node-bg.important-figure,
+   .node-bg.prophet-figure {
+      animation: none;
+   }
+}
+
 /* Alive indicator badge */
 .alive-badge {
    pointer-events: none;

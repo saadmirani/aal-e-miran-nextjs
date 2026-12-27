@@ -218,6 +218,8 @@ export default function ShajraPage() {
          dod: createdPerson.date_of_death || '',
          place: createdPerson.place_of_birth || '',
          about: createdPerson.about || '',
+         isImportant: createdPerson.is_important === true,
+         displayBadge: createdPerson.display_badge || null,
          motherName: parentContext.motherName || '',
          fatherSpouseCount: parentContext.fatherSpouseCount || 0,
          personId: createdPerson.unique_id || createdPerson.id

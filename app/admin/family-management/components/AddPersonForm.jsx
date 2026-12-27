@@ -225,6 +225,7 @@ function buildInitialFormData(initialValues = {}) {
       placeOfBirth: '',
       placeOfDeath: '',
       about: '',
+      isImportant: false,
       fatherId: null,
       fatherName: '',
       motherId: null,
@@ -1514,6 +1515,19 @@ export default function AddPersonForm({
                   </small>
                   {duplicateNameWarning && <span style={styles.warningText}>Warning: a child with this same name already exists in the selected branch.</span>}
                   {errors.name && <span style={styles.errorText}>{errors.name}</span>}
+               </div>
+
+               <div style={styles.formGroup}>
+                  <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                     <input
+                        type="checkbox"
+                        name="isImportant"
+                        checked={Boolean(formData.isImportant)}
+                        onChange={handleInputChange}
+                     />
+                     Mark as an important family figure
+                  </label>
+                  <small style={styles.hintText}>Important figures receive a highlighted gold outline in every family tree.</small>
                </div>
 
                {advisoryMessages.length > 0 && (
