@@ -1285,7 +1285,7 @@ export default function EditPersonModal({ person, marriages = [], persons = [], 
                            onChange={handleChange}
                            style={{ marginRight: '8px' }}
                         />
-                        Mark as confirmed no children (red name + cross in tree)
+                        Mark as confirmed no children (red name + no-children symbol in tree)
                      </label>
                   </div>
                </fieldset>
@@ -1551,7 +1551,7 @@ export default function EditPersonModal({ person, marriages = [], persons = [], 
                {/* BURIAL INFORMATION */}
                <fieldset style={styles.fieldset}>
                   <legend style={styles.legend}>
-                     <i className="fa-solid fa-cross" style={{ marginRight: '6px' }}></i>Burial Information
+                     <i className="fa-solid fa-location-dot" style={{ marginRight: '6px' }}></i>Burial Information
                   </legend>
 
                   {loadingBurial ? (

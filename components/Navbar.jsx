@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -13,16 +12,16 @@ import './Navbar.css';
 export default function Navbar() {
   const router = useRouter();
   const { isMenuOpen, toggleMenu } = useMenu();
-  const { isAdmin, logout } = useAuth();
+  const { isAdmin, logout, openLoginModal } = useAuth();
 
   const handleLogout = async () => {
     try {
+      logout();
       await signOut(auth);
       await fetch('/api/auth/logout', { method: 'POST' });
     } catch (error) {
       console.error('Logout failed:', error);
     } finally {
-      logout();
       router.push('/');
     }
   };
@@ -45,13 +44,13 @@ export default function Navbar() {
         <Link href="/" className="navbar-brand">
           <Image
             src="/Logo.jpeg"
-            alt="Bazm-e-Saadaat Logo"
+            alt="Bazm-e-Ansaab Logo"
             width={42}
             height={42}
             className="navbar-logo"
             priority
           />
-          <h1 className="navbar-title text-white">Bazm-e-Saadaat</h1>
+          <h1 className="navbar-title text-white">Bazm-e-Ansaab</h1>
         </Link>
       </div>
       <div className="navbar-right">
@@ -74,9 +73,15 @@ export default function Navbar() {
               Logout
             </button>
           ) : (
-            <Link href="/admin/login" className="navbar-auth-btn" aria-label="Login" title="Login">
+            <button
+              type="button"
+              onClick={openLoginModal}
+              className="navbar-auth-btn"
+              aria-label="Login"
+              title="Login"
+            >
               Login
-            </Link>
+            </button>
           )}
         </div>
       </div>

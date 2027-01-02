@@ -9,7 +9,7 @@ export default function AboutPage() {
          <section className="aboutus-hero">
             <div className="aboutus-hero-content">
                <h1>
-                  About Bazm-e-Saadaat
+                  About Bazm-e-Ansaab
                </h1>
                <p className="aboutus-hero-subtitle">Preserving Genealogy, Heritage, and Sacred History</p>
                <p className="aboutus-hero-tagline">A platform dedicated to documenting family lineages and connecting generations through authentic historical records</p>
@@ -19,33 +19,33 @@ export default function AboutPage() {
          {/* Vision Section */}
          <section className="aboutus-section aboutus-vision-section">
             <div className="aboutus-section-wrapper">
-               <h2>The Vision Behind Bazm-e-Saadaat</h2>
+               <h2>The Vision Behind Bazm-e-Ansaab</h2>
 
                <div className="aboutus-article-wrapper">
                   <figure className="aboutus-figure">
                      <img
                         className="aboutus-image"
                         src="/images/admin.jpeg"
-                        alt="Founder of Bazm-e-Saadaat"
+                        alt="Founder of Bazm-e-Ansaab"
                      />
-                     <figcaption className="aboutus-caption"><strong>Saad Ahmad Mirani</strong><br />Founder, Bazm-e-Saadaat</figcaption>
+                     <figcaption className="aboutus-caption"><strong>Saad Ahmad Mirani</strong><br />Founder, Bazm-e-Ansaab</figcaption>
                   </figure>
 
                   <div className="aboutus-content">
                      <p>
-                        <strong>Bazm-e-Saadaat</strong> was established with a simple yet enduring purpose: to preserve our legacy and ensure that future generations remain connected to their genealogical roots. In many families, knowledge of lineage and heritage gradually fades with time, leaving younger generations unaware of the remarkable history and spiritual inheritance carried by their ancestors.
+                        <strong>Bazm-e-Ansaab</strong> was established with a simple yet enduring purpose: to preserve family histories and help future generations stay connected to their genealogical roots. In many communities, knowledge of lineage and heritage gradually fades with time, leaving younger generations unaware of the history, values, and experiences carried by their ancestors.
                      </p>
 
                      <p>
-                        <strong>Saad Ahmad Mirani</strong>, a Senior Software Engineer at Infosys Limited and full stack developer, envisioned a platform that would combine his professional expertise with his passion for genealogical documentation (Ansaab). Recognizing the critical need to preserve family lineages and cultural heritage in the digital age, he developed Bazm-e-Saadaat as a comprehensive solution to bridge technology with historical preservation. This project reflects his commitment to using technical skills for meaningful cultural and historical impact.
+                        <strong>Saad Ahmad Mirani</strong>, a Senior Software Engineer at Infosys Limited and full stack developer, envisioned a platform that would combine his professional expertise with his passion for genealogical documentation (Ansaab). Recognizing the need to preserve family lineages and cultural heritage in the digital age, he developed Bazm-e-Ansaab as a way to connect technology with historical preservation. This project reflects his commitment to using technical skills for meaningful cultural and historical impact.
                      </p>
 
                      <p>
-                        Through this platform, the aim is to bridge the distance between the past and the present. By documenting family lineages and preserving historical records, Bazm-e-Saadaat provides individuals and families with a dependable place to explore their ancestry and understand the heritage that shapes their identity.
+                        Through this platform, the aim is to bridge the distance between the past and the present. By documenting family lineages and preserving historical records, Bazm-e-Ansaab provides individuals and families with a dependable place to explore their ancestry and understand the heritage that shapes their identity.
                      </p>
 
                      <p>
-                        A central focus of the platform is the documentation of Saadaat families. This includes both well-known lineages and families whose heritage may be less widely recognized, yet whose authenticated genealogical records deserve careful preservation. To ensure accuracy, each entry is informed by historical manuscripts, genealogical books, and scholarly works before lineage data is recorded.
+                        The platform documents genealogies across families and communities, preserving both well-known lineages and histories that may be less widely recorded. Its scope is not limited to a single lineage or background. To support accuracy, entries draw on historical manuscripts, genealogical books, scholarly works, and family records.
                      </p>
 
                      <p>
@@ -66,7 +66,7 @@ export default function AboutPage() {
                <h2>Community Contribution</h2>
 
                <p className="aboutus-intro-text">
-                  Preserving heritage requires collective effort. Bazm-e-Saadaat welcomes contributions from families, researchers, and community members who can share authentic genealogical records, manuscripts, shrine information, and documented family history.
+                  Preserving heritage requires collective effort. Bazm-e-Ansaab welcomes contributions from families, researchers, and community members who can share authentic genealogical records, manuscripts, shrine information, and documented family history.
                </p>
 
                <div className="aboutus-contribution-grid">

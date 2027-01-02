@@ -1701,7 +1701,7 @@ export default function AddPersonForm({
                         onChange={handleInputChange}
                         style={{ marginRight: '8px' }}
                      />
-                     Mark as confirmed no children (red name + cross in tree)
+                     Mark as confirmed no children (red name + no-children symbol in tree)
                   </label>
                </div>
             </fieldset>

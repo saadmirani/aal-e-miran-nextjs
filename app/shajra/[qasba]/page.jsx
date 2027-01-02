@@ -167,9 +167,12 @@ export default function ShajraPage() {
       }
    }, [qasba, familyInfoContent]);
 
-   const handleSetSection = useCallback((newQasba, focusId) => {
-      const focusQuery = focusId ? `?focus=${encodeURIComponent(focusId)}` : '';
-      router.push(`/shajra/${newQasba}${focusQuery}`);
+   const handleSetSection = useCallback((newQasba, focusId, motherId) => {
+      const queryParams = new URLSearchParams();
+      if (focusId) queryParams.set('focus', focusId);
+      if (motherId) queryParams.set('mother', motherId);
+      const query = queryParams.toString();
+      router.push(`/shajra/${newQasba}${query ? `?${query}` : ''}`);
    }, [router]);
 
    const handleLinkedFamilyClick = useCallback((person, families) => {
@@ -450,13 +453,16 @@ export default function ShajraPage() {
    }), [isAdmin, editMode, openTreeCrud, handleDeleteFromTree]);
 
    const focusParam = searchParams.get('focus');
+   const maternalFocusParam = searchParams.get('mother');
 
    const config = useMemo(() => ({
+      qasba,
       qasbaName: familyInfo?.name || '',
       defaultFocusId: focusParam || treeData?.id || null,
       urlFocusId: focusParam || null,
+      maternalFocusId: maternalFocusParam || null,
       jsonData: treeData,
-   }), [familyInfo?.name, focusParam, treeData]);
+   }), [familyInfo?.name, focusParam, maternalFocusParam, qasba, treeData]);
 
    const { svgRef, drawTree, focusNodeById, rootRef, peopleRef, getStats } = useTreeRendering(
       config,
@@ -631,6 +637,7 @@ export default function ShajraPage() {
                onClose={() => setPopupData(null)}
                rootRef={rootRef}
                setSection={handleSetSection}
+               currentQasba={qasba}
                biographyMap={biographyMap}
             />
          )}

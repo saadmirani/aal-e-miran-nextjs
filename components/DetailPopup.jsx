@@ -17,8 +17,12 @@ function parseFatherFromAbout(aboutText) {
    return { father, about: cleaned };
 }
 
-export const DetailPopup = memo(function DetailPopup({ data, onClose, rootRef, setSection, biographyMap }) {
+export const DetailPopup = memo(function DetailPopup({ data, onClose, rootRef, setSection, currentQasba, biographyMap }) {
    const showMotherForSelectedPerson = Boolean(data.motherName);
+   const spouses = data.spouse
+      ? Array.isArray(data.spouse) ? data.spouse : [data.spouse]
+      : [];
+   const hasMultipleSpouses = spouses.length > 1;
 
    // Look up biography slug by Supabase DB id (dbId)
    const biographySlug = biographyMap && data.dbId ? biographyMap[data.dbId] : null;
@@ -37,7 +41,10 @@ export const DetailPopup = memo(function DetailPopup({ data, onClose, rootRef, s
                {data.dob && <p><strong>Born:</strong> {data.dob}</p>}
                {data.place && <p><strong>Birth place:</strong> {data.place}</p>}
                {showMotherForSelectedPerson && (
-                  <p><strong>Mother:</strong> {data.motherName}</p>
+                  <p>
+                     <strong>Mother:</strong>{' '}
+                     <LinkedPersonName person={data.motherLink} name={data.motherName} currentQasba={currentQasba} setSection={setSection} />
+                  </p>
                )}
                {!data.alive && data.dod && <p><strong>Died:</strong> {data.dod}</p>}
                {hasBurialDetails(data.burial) && (
@@ -62,41 +69,66 @@ export const DetailPopup = memo(function DetailPopup({ data, onClose, rootRef, s
             </div>
 
             {/* Spouse(s) */}
-            {data.spouse && (
+            {spouses.length > 0 && (
                <>
                   <div className="popup-divider"></div>
-                  {Array.isArray(data.spouse) ? (
-                     data.spouse.map((spouse, idx) => (
-                        <SpouseSection key={idx} spouse={spouse} setSection={setSection} />
-                     ))
-                  ) : (
-                     <SpouseSection spouse={data.spouse} setSection={setSection} />
-                  )}
+                  {spouses.map((spouse, idx) => (
+                     <SpouseSection
+                        key={spouse.dbId || spouse.id || idx}
+                        spouse={spouse}
+                        spouseNumber={hasMultipleSpouses ? idx + 1 : null}
+                        setSection={setSection}
+                        currentQasba={currentQasba}
+                     />
+                  ))}
                </>
+            )}
+            {hasMultipleSpouses && (
+               <p className="spouse-order-disclaimer">
+                  Spouse order is for display only; it does not reflect the sequence or dates of marriage.
+               </p>
             )}
          </div>
       </div>
    );
 });
 
-const SpouseSection = memo(function SpouseSection({ spouse, setSection }) {
-   const relation = spouse.gender === 'female' ? 'D/O' : 'S/O';
+function LinkedPersonName({ person, name, currentQasba, setSection }) {
+   const targetQasba = person?.isInCurrentFamily && currentQasba
+      ? currentQasba
+      : person?.familyQasba;
 
-   const handleSpouseNavigate = () => {
-      if (spouse.familyQasba && spouse.id) {
-         setSection?.(spouse.familyQasba, spouse.id);
-      }
-   };
+   if (!person?.id || !targetQasba) return name;
+
+   return (
+      <button
+         className="spouse-nav-btn"
+         onClick={() => setSection?.(targetQasba, person.id)}
+         title="Open this person in their family tree"
+      >
+         {name}
+      </button>
+   );
+}
+
+const SpouseSection = memo(function SpouseSection({ spouse, spouseNumber, setSection, currentQasba }) {
+   const relation = spouse.gender === 'female' ? 'D/O' : 'S/O';
+   const targetQasba = spouse.isInCurrentFamily && currentQasba
+      ? currentQasba
+      : spouse.familyQasba;
+   const spouseHeading = spouseNumber
+      ? `Spouse ${spouseNumber}: ${spouse.name}`
+      : `Married to ${spouse.name}`;
 
    return (
       <div className="popup-section">
          <div className="person-header">
-            {spouse.familyQasba ? (
-               <button className="spouse-nav-btn" onClick={handleSpouseNavigate} title="Open spouse family tree">
-                  Married to {spouse.name}
+            {targetQasba && spouse.id ? (
+               <button className="spouse-nav-btn" onClick={() => setSection?.(targetQasba, spouse.id)} title="Open spouse family tree">
+                  {spouseHeading}
                </button>
             ) : (
-               <span className="person-name">Married to {spouse.name}</span>
+               <span className="person-name">{spouseHeading}</span>
             )}
             <span className={`status-badge ${spouse.alive ? 'alive' : 'deceased'}`}></span>
          </div>
@@ -112,7 +144,12 @@ const SpouseSection = memo(function SpouseSection({ spouse, setSection }) {
             const fatherToShow = spouse.fname || parsed.father;
             return fatherToShow ? <p><strong>{relation}</strong> {fatherToShow}</p> : null;
          })()}
-         {spouse.motherName && <p><strong>Mother:</strong> {spouse.motherName}</p>}
+         {spouse.motherName && (
+            <p>
+               <strong>Mother:</strong>{' '}
+               <LinkedPersonName person={spouse.motherLink} name={spouse.motherName} currentQasba={currentQasba} setSection={setSection} />
+            </p>
+         )}
          {spouse.dob && <p><strong>Born:</strong> {spouse.dob}</p>}
          {spouse.place && <p><strong>Birth place:</strong> {spouse.place}</p>}
          {!spouse.alive && spouse.dod && <p><strong>Died:</strong> {spouse.dod}</p>}

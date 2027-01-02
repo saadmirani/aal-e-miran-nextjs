@@ -71,6 +71,46 @@ function getTreeStatistics(node) {
    };
 }
 
+function expandPathToNode(node, personId) {
+   if (!node) return false;
+   if (String(node.id) === String(personId) || String(node.dbId) === String(personId)) return true;
+
+   const visibleChildren = Array.isArray(node.children) ? node.children : [];
+   for (const child of visibleChildren) {
+      if (expandPathToNode(child, personId)) return true;
+   }
+
+   const collapsedChildren = Array.isArray(node._children) ? node._children : [];
+   for (const child of collapsedChildren) {
+      if (expandPathToNode(child, personId)) {
+         node.children = [...visibleChildren, ...collapsedChildren];
+         delete node._children;
+         return true;
+      }
+   }
+
+   return false;
+}
+
+function expandNodeChildrenById(node, personId) {
+   if (!node) return false;
+   if (String(node.id) === String(personId) || String(node.dbId) === String(personId)) {
+      const visibleChildren = Array.isArray(node.children) ? node.children : [];
+      const collapsedChildren = Array.isArray(node._children) ? node._children : [];
+      if (collapsedChildren.length > 0) {
+         node.children = [...visibleChildren, ...collapsedChildren];
+         delete node._children;
+      }
+      return true;
+   }
+
+   const children = [
+      ...(Array.isArray(node.children) ? node.children : []),
+      ...(Array.isArray(node._children) ? node._children : [])
+   ];
+   return children.some((child) => expandNodeChildrenById(child, personId));
+}
+
 export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFamilyClick, editingTools) {
    const svgRef = useRef();
    const rootRef = useRef(null);
@@ -81,6 +121,7 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
    const mutableTreeRef = useRef(null);
    const sourceTreeRef = useRef(null);
    const autoFocusedIdRef = useRef(null);
+   const lastUrlFocusIdRef = useRef(null);
    const pendingAnchorRef = useRef(null);
    const highlightTimerRef = useRef(null);
    // Track node IDs explicitly expanded by the user so we can restore them after re-initialization.
@@ -99,8 +140,9 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
       }
 
       if (!dob && !dod) return '';
-      if (dob && dod) return `${dob} - ${dod}`;
-      return dob || dod;
+      if (dob && dod) return `b. ${dob} - d. ${dod}`;
+      if (dob) return `b. ${dob}`;
+      return `d. ${dod}`;
    };
 
    const getNodeBodyBaseY = (personData) => {
@@ -167,6 +209,14 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
             // Restore any branches the user had manually expanded.
             reExpandUserExpanded(mutableTreeRef.current);
             autoFocusedIdRef.current = null;
+            lastUrlFocusIdRef.current = null;
+         }
+
+         if (config.urlFocusId) {
+            expandPathToNode(mutableTreeRef.current, config.urlFocusId);
+         }
+         if (config.urlFocusId && config.maternalFocusId) {
+            expandNodeChildrenById(mutableTreeRef.current, config.urlFocusId);
          }
 
          const container = svgRef.current.closest('.tree-container') || svgRef.current.parentElement;
@@ -181,6 +231,15 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
          const svg = d3.select(svgRef.current);
          svg.attr('width', width).attr('height', height);
          svg.selectAll('*').remove();
+
+         const treeNodeData = [];
+         const collectTreeNodeData = (node) => {
+            if (!node) return;
+            treeNodeData.push(node);
+            (Array.isArray(node.children) ? node.children : []).forEach(collectTreeNodeData);
+            (Array.isArray(node._children) ? node._children : []).forEach(collectTreeNodeData);
+         };
+         collectTreeNodeData(mutableTreeRef.current);
 
          const root = d3.hierarchy(mutableTreeRef.current);
          // Keep branch orientation stable across redraws.
@@ -297,21 +356,39 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
          // Default focus
          const defaultId = config.defaultFocusId;
          const urlFocusId = config.urlFocusId || null;
+         const maternalFocusId = config.maternalFocusId || null;
+         const urlFocusKey = urlFocusId ? `${urlFocusId}:${maternalFocusId || ''}` : null;
          const targetNode = root.descendants().find((d) => d.data &&
             (String(d.data.id) === String(defaultId) || String(d.data.dbId) === String(defaultId)));
          const urlTargetNode = urlFocusId
             ? root.descendants().find((d) => d.data && !d.data.isVirtualRoot &&
                (String(d.data.id) === String(urlFocusId) || String(d.data.dbId) === String(urlFocusId)))
             : null;
-         if (autoFocusedIdRef.current !== defaultId && !zoomTransformRef.current) {
+         const maternalTargetNodes = maternalFocusId
+            ? root.descendants().filter((d) => d.data &&
+               String(d.data.motherId) === String(maternalFocusId) &&
+               (!urlTargetNode || urlTargetNode.data.gender === 'female' ||
+                  String(d.data.fatherId) === String(urlTargetNode.data.dbId)))
+            : [];
+         if (urlFocusId && urlTargetNode && lastUrlFocusIdRef.current !== urlFocusKey) {
+            const focusNodes = [urlTargetNode, ...maternalTargetNodes];
+            const minX = Math.min(...focusNodes.map((d) => d.x));
+            const maxX = Math.max(...focusNodes.map((d) => d.x));
+            const minY = Math.min(...focusNodes.map((d) => d.y));
+            const maxY = Math.max(...focusNodes.map((d) => d.y));
+            const tx = width / 2 - (minX + maxX) / 2;
+            const ty = height / 2 - (minY + maxY) / 2;
+            const focusedTransform = d3.zoomIdentity.translate(tx, ty).scale(1);
+            svg.call(zoom.transform, focusedTransform);
+            zoomTransformRef.current = focusedTransform;
+            lastUrlFocusIdRef.current = urlFocusKey;
+            autoFocusedIdRef.current = defaultId;
+         } else if (autoFocusedIdRef.current !== defaultId && !zoomTransformRef.current) {
             if (urlTargetNode) {
-               // A specific person was requested via URL (e.g. from global search ?focus=id).
-               // Center on that person at 1:1 scale.
                const tx = width / 2 - urlTargetNode.x;
                const ty = height / 2 - urlTargetNode.y;
                svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(1));
                zoomTransformRef.current = d3.zoomIdentity.translate(tx, ty).scale(1);
-               // Highlight is applied below after nodes are drawn
             } else if (prophetNode) {
                const tx = width / 2 - prophetNode.x;
                const ty = height / 2 - prophetNode.y;
@@ -454,94 +531,87 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
                });
          }
 
-         // Helper: find a spouse node ID that is a main tree node (isInCurrentFamily).
-         // Used to show "→ See children" on female nodes whose husband is also a family member.
-         const getSameFamilySpouseNodeId = (nodeData) => {
-            if (nodeData.gender !== 'female') return null;
-            const spouses = Array.isArray(nodeData.spouse)
-               ? nodeData.spouse
-               : nodeData.spouse ? [nodeData.spouse] : [];
-            const sameFamilySpouse = spouses.find(sp => sp.isInCurrentFamily && sp.id);
-            return sameFamilySpouse ? sameFamilySpouse.id : null;
-         };
-
          // Expand/Collapse children control for each node with descendants.
-         // For female nodes whose husband is also in this family, the children live under
-         // the husband's node — show "→ See children" that pans to him instead.
          const nodesWithOwnChildren = personNodes.filter(
             (d) => (Array.isArray(d.data._children) && d.data._children.length > 0) ||
                (Array.isArray(d.data.children) && d.data.children.length > 0)
          );
 
-         // "→ See children" — on female nodes with a same-family husband, even when
-         // they have no children of their own (children are under the husband).
-         personNodes.filter((d) => {
-            if (d.data.gender !== 'female') return false;
-            return !!getSameFamilySpouseNodeId(d.data);
-         })
-            .append('text')
-            .attr('class', 'toggle-children-link')
-            .attr('text-anchor', 'middle')
-            .attr('y', (d) => {
+         personNodes.filter((d) => d.data.gender === 'female')
+            .each(function (d) {
+               const maternalChildren = treeNodeData.filter((child) =>
+                  child.motherId && String(child.motherId) === String(d.data.dbId)
+               );
+               const childGroups = new Map();
+               maternalChildren.forEach((child) => {
+                  const key = child.fatherId ? String(child.fatherId) : '';
+                  if (!childGroups.has(key)) childGroups.set(key, []);
+                  childGroups.get(key).push(child);
+               });
+
                const footerBase = getNodeFooterBaseY(d.data);
                const hasOwnKids = (Array.isArray(d.data._children) && d.data._children.length > 0) ||
                   (Array.isArray(d.data.children) && d.data.children.length > 0);
                const linkedOffset = d.data.link && !editingTools?.enabled ? 22 : 0;
-               // If she also has her own children (different husband), offset further down.
-               return footerBase + 4 + linkedOffset + (hasOwnKids ? 18 : 0);
-            })
-            .style('font-size', '11px')
-            .style('fill', '#2563eb')
-            .style('cursor', 'pointer')
-            .style('font-weight', '600')
-            .text('→ See children')
-            .on('click', function (event, d) {
-               event.stopPropagation();
-               const spouseNodeId = getSameFamilySpouseNodeId(d.data);
-               if (!spouseNodeId || !rootRef.current || !svgRef.current || !zoomRef.current) return;
-               const targetNode = rootRef.current.descendants().find(
-                  (n) => n.data && n.data.id === spouseNodeId
-               );
-               if (!targetNode) return;
-               const container = svgRef.current.closest('.tree-container') || svgRef.current.parentElement;
-               const cw = container?.clientWidth || window.innerWidth - 260;
-               const ch = container?.clientHeight || window.innerHeight - 140;
-               const tx = cw / 2 - targetNode.x;
-               const ty = ch / 2 - targetNode.y;
-               const transform = d3.zoomIdentity.translate(tx, ty).scale(1);
-               d3.select(svgRef.current)
-                  .transition().duration(600)
-                  .call(zoomRef.current.transform, transform);
-               zoomTransformRef.current = transform;
+               const baseY = footerBase + 4 + linkedOffset + (hasOwnKids ? 18 : 0);
+               const node = d3.select(this);
 
-               clearTimeout(highlightTimerRef.current);
-               highlightTimerRef.current = setTimeout(() => {
-                  if (!svgRef.current) return;
-                  const circle = d3.select(svgRef.current)
-                     .selectAll('.node')
-                     .filter((n) => n.data && n.data.id === spouseNodeId)
-                     .select('.node-bg');
-                  if (circle.empty()) return;
-                  let pulseCount = 0;
-                  const MAX_PULSES = 3;
-                  const doPulse = () => {
-                     if (pulseCount >= MAX_PULSES) {
-                        circle.interrupt().style('stroke', null).style('stroke-width', null).style('filter', null);
-                        return;
-                     }
-                     pulseCount++;
-                     circle
-                        .style('stroke', '#22c55e')
-                        .style('stroke-width', '3px')
-                        .style('filter', 'drop-shadow(0 0 8px #22c55e) drop-shadow(0 2px 6px rgba(0,0,0,0.12))')
-                        .transition().duration(350).ease(d3.easeSinInOut)
-                        .style('stroke-width', '10px')
-                        .transition().duration(350).ease(d3.easeSinInOut)
-                        .style('stroke-width', '3px')
-                        .on('end', doPulse);
-                  };
-                  doPulse();
-               }, 700);
+               if (childGroups.size === 0) {
+                  if (!d.data.isLawald) {
+                     node.append('text')
+                        .attr('class', 'toggle-children-link')
+                        .attr('text-anchor', 'middle')
+                        .attr('y', baseY)
+                        .style('font-size', '11px')
+                        .style('fill', '#6b7280')
+                        .style('font-weight', '500')
+                        .text('No children');
+                  }
+                  return;
+               }
+
+               const spouses = Array.isArray(d.data.spouse)
+                  ? d.data.spouse
+                  : d.data.spouse ? [d.data.spouse] : [];
+
+               [...childGroups.entries()].forEach(([fatherKey, children], index) => {
+                  const fatherId = fatherKey || null;
+                  const father = fatherId
+                     ? spouses.find((spouse) => String(spouse.dbId) === fatherKey)
+                     : null;
+                  const fatherNode = fatherId
+                     ? treeNodeData.find((person) => String(person.dbId) === fatherKey)
+                     : null;
+                  const label = childGroups.size > 1 && (father?.name || fatherNode?.name)
+                     ? `→ See children: ${father?.name || fatherNode.name}`
+                     : '→ See children';
+
+                  node.append('text')
+                     .attr('class', 'toggle-children-link')
+                     .attr('text-anchor', 'middle')
+                     .attr('y', baseY + index * 17)
+                     .attr('title', children.map((child) => child.name).filter(Boolean).join(', '))
+                     .style('font-size', '11px')
+                     .style('fill', '#2563eb')
+                     .style('cursor', 'pointer')
+                     .style('font-weight', '600')
+                     .text(label)
+                     .on('click', (event) => {
+                        event.stopPropagation();
+                        const fatherIsInCurrentTree = fatherId &&
+                           treeNodeData.some((person) => String(person.dbId) === fatherKey);
+                        const canFocusFather = fatherId && (fatherIsInCurrentTree || father?.familyQasba);
+                        const targetQasba = fatherIsInCurrentTree
+                           ? config.qasba
+                           : father?.familyQasba || config.qasba;
+                        const targetId = canFocusFather
+                           ? father?.id || fatherId
+                           : d.data.id || d.data.dbId;
+                        if (targetQasba && targetId) {
+                           setSection?.(targetQasba, targetId, d.data.dbId);
+                        }
+                     });
+               });
             });
 
          nodesWithOwnChildren
@@ -680,7 +750,7 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
             .style('font-size', '12px')
             .style('font-weight', '700')
             .style('fill', '#dc2626')
-            .text('✝ No Child');
+            .text('∅ No Children');
 
          // Node years
          personNodes.append('text')
@@ -712,32 +782,59 @@ export function useTreeRendering(config, handleNodeClick, setSection, onLinkedFa
             clearTimeout(highlightTimerRef.current);
             highlightTimerRef.current = setTimeout(() => {
                if (!svgRef.current) return;
-               const circle = d3.select(svgRef.current)
+               const childDbIds = new Set(maternalTargetNodes.map((d) => String(d.data.dbId)));
+               const highlightedDbIds = new Set([
+                  ...(urlTargetNode?.data.dbId ? [String(urlTargetNode.data.dbId)] : []),
+                  ...childDbIds
+               ]);
+               const circles = d3.select(svgRef.current)
                   .selectAll('.node')
                   .filter((d) => d.data && !d.data.isVirtualRoot &&
-                     (String(d.data.id) === String(urlFocusId) ||
-                        String(d.data.dbId) === String(urlFocusId)))
+                     (maternalFocusId
+                        ? highlightedDbIds.has(String(d.data.dbId))
+                        : String(d.data.id) === String(urlFocusId) ||
+                           String(d.data.dbId) === String(urlFocusId)))
                   .select('.node-bg');
-               if (circle.empty()) return;
-               let pulseCount = 0;
-               const MAX_PULSES = 3;
-               const doPulse = () => {
-                  if (pulseCount >= MAX_PULSES) {
-                     circle.interrupt().style('stroke', null).style('stroke-width', null).style('filter', null);
-                     return;
-                  }
-                  pulseCount++;
-                  circle
-                     .style('stroke', '#22c55e')
-                     .style('stroke-width', '3px')
-                     .style('filter', 'drop-shadow(0 0 8px #22c55e) drop-shadow(0 2px 6px rgba(0,0,0,0.12))')
-                     .transition().duration(350).ease(d3.easeSinInOut)
-                     .style('stroke-width', '10px')
-                     .transition().duration(350).ease(d3.easeSinInOut)
-                     .style('stroke-width', '3px')
-                     .on('end', doPulse);
-               };
-               doPulse();
+               if (circles.empty()) return;
+
+               const links = maternalFocusId
+                  ? d3.select(svgRef.current).selectAll('.link').filter((link) =>
+                     childDbIds.has(String(link.target.data.dbId)) &&
+                     (String(link.source.data.dbId) === String(link.target.data.fatherId) ||
+                        String(link.source.data.dbId) === String(link.target.data.motherId))
+                  )
+                  : d3.select(svgRef.current).selectAll('.link').filter(() => false);
+
+               links
+                  .style('stroke', '#22c55e')
+                  .style('stroke-width', '3px')
+                  .style('filter', 'drop-shadow(0 0 4px rgba(34, 197, 94, 0.8))')
+                  .transition().delay(2100).duration(200)
+                  .on('end', function () {
+                     d3.select(this).style('stroke', null).style('stroke-width', null).style('filter', null);
+                  });
+
+               circles.each(function () {
+                  const circle = d3.select(this);
+                  let pulseCount = 0;
+                  const doPulse = () => {
+                     if (pulseCount >= 3) {
+                        circle.interrupt().style('stroke', null).style('stroke-width', null).style('filter', null);
+                        return;
+                     }
+                     pulseCount++;
+                     circle
+                        .style('stroke', '#22c55e')
+                        .style('stroke-width', '3px')
+                        .style('filter', 'drop-shadow(0 0 8px #22c55e) drop-shadow(0 2px 6px rgba(0,0,0,0.12))')
+                        .transition().duration(350).ease(d3.easeSinInOut)
+                        .style('stroke-width', '10px')
+                        .transition().duration(350).ease(d3.easeSinInOut)
+                        .style('stroke-width', '3px')
+                        .on('end', doPulse);
+                  };
+                  doPulse();
+               });
             }, 400);
          }
       } catch (error) {

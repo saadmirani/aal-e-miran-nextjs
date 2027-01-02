@@ -17,18 +17,18 @@ export default function Home() {
                <div className="hero-title-wrap">
                   <Image
                      src="/Logo.jpeg"
-                     alt="Bazm-e-Saadaat Logo"
+                     alt="Bazm-e-Ansaab Logo"
                      width={150}
                      height={150}
                      className="hero-logo"
                      priority
                   />
                   <h1>
-                     Bazm-E-Saadaat |
-                     <span className="urdu-title"> بزمِ سادات</span>
+                     Bazm-e-Ansaab |
+                     <span className="urdu-title"> بزمِ انساب</span>
                   </h1>
                </div>
-               <p className="subtitle">Preserving the Legacy of Sufi Saints and Their Genealogy</p>
+               <p className="subtitle">Preserving Family Lineages, Heritage, and History</p>
                <p className="tagline">Connecting generations through history, spirituality, and heritage</p>
             </div>
          </section>
@@ -44,16 +44,16 @@ export default function Home() {
                   <div className="card-icon">📚</div>
                   <h3>Preserve History</h3>
                   <p>
-                     Retain the rich history, teachings, and spiritual legacy of Sufi saints
-                     for generations to come.
+                     Document family histories, community traditions, and the lives of notable
+                     scholars and spiritual figures for generations to come.
                   </p>
                </div>
                <div className="card">
                   <div className="card-icon">🌳</div>
                   <h3>Genealogy Exploration</h3>
                   <p>
-                     Explore detailed family lineages and understand the connections within
-                     the Saadat community.
+                     Explore family lineages and understand the histories and connections that
+                     shape families and communities.
                   </p>
                </div>
                <div className="card">
@@ -72,18 +72,17 @@ export default function Home() {
             <h2>Current Focus</h2>
             <div className="focus-content">
                <div className="focus-text">
-                  <h3>Saadat Genealogies</h3>
+                  <h3>A Growing Record of Family Heritage</h3>
                   <p>
-                     We are dedicated to documenting and preserving the genealogies of
-                     multiple Saadat communities, including <strong>Saadat-e-Miran Bigha Tekari</strong>,
-                     <strong>Saadat-e-Simla</strong>, and <strong>Saadat-e-Deora</strong> — significant centers
-                     of spiritual and scholarly heritage across Bihar.
+                     Bazm-e-Ansaab is building a carefully sourced archive of family lineages and
+                     local histories. Its beginnings are rooted in records and traditions close to
+                     the project, while its scope reaches families and communities from diverse backgrounds.
                   </p>
                   <p>
-                     Starting with <strong>Saadat-e-Miran Bigha Tekari</strong>, the birthplace of the developer
-                     <strong> Saad Ahmad Mirani</strong>, we are committed to expanding this legacy and bringing
-                     the genealogies of other Saadat communities to a global audience through this
-                     interactive digital platform.
+                     Entries draw on genealogical manuscripts, published family histories, archival
+                     material, scholarly works, and community knowledge. By preserving both well-documented
+                     lineages and histories that might otherwise be lost, the archive will continue to grow
+                     as sources are reviewed and families share their records.
                   </p>
                </div>
             </div>
@@ -98,8 +97,8 @@ export default function Home() {
                   <div className="timeline-content">
                      <h3>Expanding Genealogies</h3>
                      <p>
-                        We will soon be adding more genealogies from other Saadat communities across
-                        Bihar and beyond, creating a comprehensive digital archive.
+                        We will continue adding family genealogies and local histories from Bihar
+                        and beyond, building a more comprehensive digital archive.
                      </p>
                   </div>
                </div>
@@ -108,8 +107,8 @@ export default function Home() {
                   <div className="timeline-content">
                      <h3>Digital Library</h3>
                      <p>
-                        A collection of books related to <strong>Saadat-e-Bihar</strong> and other
-                        historical texts—many not yet transcribed or easily accessible—will be available here.
+                        A collection of genealogical works, regional histories, and other historical
+                        texts—many not yet transcribed or easily accessible—will be available here.
                      </p>
                   </div>
                </div>
@@ -118,8 +117,8 @@ export default function Home() {
                   <div className="timeline-content">
                      <h3>Qabristan (Sacred Sites) Mapping</h3>
                      <p>
-                        Explore and view the sacred sites where Sufi saints are buried.
-                        A visual guide to honor their resting places and their contributions to spirituality.
+                        Explore sacred sites associated with scholars, community figures, and Sufi saints,
+                        and learn about their historical and spiritual significance.
                      </p>
                   </div>
                </div>
@@ -148,7 +147,7 @@ export default function Home() {
                <div className="feature-item feature-item--link" onClick={openShajraMenu}>
                   <span className="feature-icon">👥</span>
                   <h4>Community Heritage</h4>
-                  <p>Discover your connection to the greater Saadat community.</p>
+                  <p>Discover connections across families and communities.</p>
                </div>
             </div>
          </section>
@@ -161,14 +160,14 @@ export default function Home() {
                biographies, and historical heritage of our ancestors.
             </p>
             <p className="cta-hint">
-               💡 <em>Use the side menu to navigate to different sections and discover the rich legacy of Saadat communities.</em>
+               💡 <em>Use the side menu to explore family lineages, biographies, and shared heritage.</em>
             </p>
          </section>
 
          {/* Footer Section */}
          <section className="section footer-section">
             <p className="footer-text">
-               Built with devotion to preserve the legacy of Sufi saints and their genealogies.
+               Built to preserve family histories, genealogies, and cultural heritage for future generations.
             </p>
             <p className="footer-credit">
                Developed by <strong>Saad Ahmad Mirani</strong>

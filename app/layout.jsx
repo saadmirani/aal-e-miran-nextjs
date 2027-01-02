@@ -3,10 +3,12 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import Navbar from '@/components/Navbar';
 import SideMenu from '@/components/SideMenu';
 import LaunchAnnouncementModal from '@/components/LaunchAnnouncementModal';
+import SessionReauthModal from '@/components/SessionReauthModal';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { MenuProvider } from '@/context/MenuContext';
 import './layout.css';
+import './admin/login/login.css';
 
 export const metadata = {
    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://bazmesaadaat.org'),
@@ -52,6 +54,7 @@ export default function RootLayout({ children }) {
          </head>
          <body>
             <AuthProvider>
+               <SessionReauthModal />
                <MenuProvider>
                   <LanguageProvider>
                      <LaunchAnnouncementModal />

@@ -220,6 +220,27 @@ async function buildTreePayload(qasba) {
       return parseMotherFromAbout(person.about);
    };
 
+   const getMotherPerson = (person) => {
+      if (!person) return null;
+      if (person.mother_id) return personMap[person.mother_id] || null;
+      if (person.mother_name || !person.father_id) return null;
+
+      const fatherSpouseIds = [...new Set(spouseMap[person.father_id] || [])];
+      return fatherSpouseIds.length === 1 ? personMap[fatherSpouseIds[0]] || null : null;
+   };
+
+   const getFamilyPersonLink = (linkedPerson) => {
+      if (!linkedPerson) return null;
+      const memberships = membershipsByPerson[linkedPerson.id] || [];
+      const membership = memberships.find(m => m.familyId === family.id) || memberships[0] || null;
+      return {
+         id: linkedPerson.unique_id || linkedPerson.id,
+         name: linkedPerson.name,
+         isInCurrentFamily: memberships.some(m => m.familyId === family.id),
+         familyQasba: membership?.familyQasba || null
+      };
+   };
+
    const getSpouseCount = (personId) => {
       if (!personId) return 0;
       const ids = spouseMap[personId] || [];
@@ -274,8 +295,8 @@ async function buildTreePayload(qasba) {
 
          const spouseBurial = burialMap[sid];
          const spouseMemberships = membershipsByPerson[sid] || [];
-         const spouseMembership = spouseMemberships[0] || null;
          const spouseInCurrentFamily = spouseMemberships.some(m => m.familyId === family.id);
+         const spouseMembership = spouseMemberships.find(m => m.familyId === family.id) || spouseMemberships[0] || null;
 
          return {
             dbId: spousePerson.id,
@@ -283,6 +304,7 @@ async function buildTreePayload(qasba) {
             name: spousePerson.name,
             fname: getFatherName(spousePerson) || '',
             motherName: getMotherName(spousePerson) || '',
+            motherLink: getFamilyPersonLink(getMotherPerson(spousePerson)),
             gender: spousePerson.gender,
             alive: spousePerson.alive,
             isLawald: spousePerson.is_lawald === true,
@@ -356,6 +378,9 @@ async function buildTreePayload(qasba) {
          name: person.name,
          fname: getFatherName(person) || '',
          motherName: getMotherName(person) || '',
+         motherLink: getFamilyPersonLink(getMotherPerson(person)),
+         fatherId: person.father_id || null,
+         motherId: person.mother_id || null,
          fatherSpouseCount: getSpouseCount(person.father_id),
          gender: person.gender,
          alive: person.alive,
